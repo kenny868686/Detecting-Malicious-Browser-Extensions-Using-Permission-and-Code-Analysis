@@ -1,20 +1,52 @@
-"""Inspect declared Chrome extension permissions without loading an extension."""
+"""Inspect extension permissions from local JSON, ZIP or CRX3 without running code."""
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
-MAX_BYTES = 1024 * 1024
+from manifest_input import load_manifest
+
 FIELDS = {
     2: ("permissions", "optional_permissions"),
     3: ("permissions", "host_permissions", "optional_permissions",
         "optional_host_permissions"),
 }
+API_RULES = {
+    "cookies": (
+        "Cookies on sites covered by host permissions",
+        "Cookie access can expose session data. Review the matching host declarations.",
+    ),
+    "history": (
+        "Browser history",
+        "The history API can read and change browsing records. Check why this is needed.",
+    ),
+}
+HOST_SCOPES = {
+    "<all_urls>": "All supported URL schemes",
+    "*": "All HTTP and HTTPS hosts",
+    "http": "All HTTP hosts",
+    "https": "All HTTPS hosts",
+}
+
+
+def permission_rule(value: str):
+    """Return the review scope and explanation for a recognised declaration."""
+    if value in API_RULES:
+        return API_RULES[value]
+    if value == "<all_urls>":
+        scope = HOST_SCOPES[value]
+    else:
+        match = re.fullmatch(r"(https?|\*)://\*/.*", value)
+        if not match:
+            return None
+        scope = HOST_SCOPES[match[1]]
+    return scope, "Broad site access. Check if specific hosts would meet the same need."
 
 
 def inspect_manifest(manifest: dict) -> dict:
-    """Preserve the source of each declaration and distinguish optional access."""
+    """Preserve source fields and distinguish optional from requested access."""
     if not isinstance(manifest, dict):
         raise ValueError("expected a JSON object")
     version = manifest.get("manifest_version")
@@ -23,24 +55,33 @@ def inspect_manifest(manifest: dict) -> dict:
     for key in ("name", "version"):
         if not isinstance(manifest.get(key), str) or not manifest[key].strip():
             raise ValueError(f"expected a non-empty string for {key}")
+    if version == 2 and any(key in manifest for key in ("host_permissions",
+                                                        "optional_host_permissions")):
+        raise ValueError("MV2 uses permissions and optional_permissions, not host_permissions")
 
     declarations = {}
     findings = []
     for field in FIELDS[version]:
         values = manifest.get(field, [])
-        if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
-            raise ValueError(f"{field} must be an array of strings")
+        if not isinstance(values, list) or not all(isinstance(v, str) and v.strip()
+                                                   for v in values):
+            raise ValueError(f"{field} must be an array of non-empty strings")
         declarations[field] = list(dict.fromkeys(values))
-        if "<all_urls>" not in values:
-            continue
-        if version == 3 and not field.endswith("host_permissions"):
-            raise ValueError(f"MV3 host patterns belong in a host permission field, not {field}")
-        findings.append({
-            "field": field,
-            "value": "<all_urls>",
-            "access": "optional" if field.startswith("optional_") else "requested",
-            "reason": "Broad site access. Check whether the extension needs this scope.",
-        })
+        for value in declarations[field]:
+            is_pattern = value == "<all_urls>" or "://" in value
+            if version == 3 and is_pattern != field.endswith("host_permissions"):
+                raise ValueError(f"MV3 requires separate API and host declarations in {field}")
+            rule = permission_rule(value)
+            if rule is None:
+                continue
+            scope, reason = rule
+            findings.append({
+                "field": field,
+                "value": value,
+                "access": "optional" if field.startswith("optional_") else "requested",
+                "scope": scope,
+                "reason": reason,
+            })
     return {
         "name": manifest["name"],
         "version": manifest["version"],
@@ -51,18 +92,12 @@ def inspect_manifest(manifest: dict) -> dict:
 
 
 def read_manifest(path: Path) -> dict:
-    if not path.is_file():
-        raise ValueError(f"expected a regular file at {path}")
-    with path.open("rb") as stream:
-        data = stream.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise ValueError("manifest exceeds the 1 MiB input limit")
-    return inspect_manifest(json.loads(data.decode("utf-8-sig")))
+    return inspect_manifest(load_manifest(path))
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("manifest", type=Path, help="Path to an unpacked manifest.json")
+    parser.add_argument("manifest", type=Path, help="Local manifest.json, ZIP or CRX3 package")
     args = parser.parse_args(argv)
     try:
         report = read_manifest(args.manifest)

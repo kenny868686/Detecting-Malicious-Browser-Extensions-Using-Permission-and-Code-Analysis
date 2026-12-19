@@ -7,7 +7,8 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from manifest_check import MAX_BYTES, inspect_manifest, main
+from manifest_check import inspect_manifest, main
+from manifest_input import MAX_BYTES
 
 
 def sample(version=3, **fields):

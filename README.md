@@ -9,11 +9,24 @@ Before installing an extension, a user should be able to see what access it requ
 
 The project will compare a permissions-only baseline with a combined permissions and code analysis approach on the same labelled extensions. The evaluation will measure how many malicious extensions each method detects and how many legitimate ones it flags.
 
-## Current scope
+## R1 · Manifest and permission review
 
-The command-line tool reads a single local Manifest V2 or V3 JSON file up to 1 MiB. It lists declared permissions and flags the literal `<all_urls>` pattern in the relevant permission fields. Optional access is labelled separately. A declaration does not establish that access was granted.
+Run `python manifest_check.py tests/fixtures/broad.json` to see the source of a broad-access request. The JSON report lists the extension name and version, manifest version, declarations and findings. Each finding includes the field, exact value, requested or optional status, scope and a reason for review.
 
-This first version does not unpack archives, inspect JavaScript, check every host pattern or classify an extension as safe or malicious. An empty findings list only means this rule did not match.
+| Declaration | What the checker reports |
+| --- | --- |
+| `<all_urls>`, `*://*/*`, `http://*/*`, `https://*/*` | Access across supported schemes or all hosts for a web scheme. A wildcard under a specific domain does not trigger this rule. |
+| `cookies` | Access to cookies depends on matching host permissions. Check the declared hosts alongside the warning. |
+| `history` | Potential access to browsing records. |
+
+MV2 mixes host patterns and API permissions. MV3 separates them. Repeated values within a field produce one finding. Optional declarations remain separate from requests. Neither proves that a user granted access. This is a focused review of declared permissions, not a full manifest validator, a JavaScript scanner or a malware verdict.
+
+### Input boundaries
+
+- Supply a local UTF-8 JSON file or a ZIP or CRX3 package with one root `manifest.json`. The checker reads only that member into memory. It never extracts files, installs the extension or runs its scripts.
+- The manifest limit is 1 MiB. Package limits are 16 MiB on disk, 64 MiB of declared expanded content and 2,048 entries. The manifest must be stored or deflated.
+- Archive checks reject unsafe paths, duplicate names, special files and encrypted entries. CRX3 support reads the container framing only. It does not verify signatures or publisher identity.
+- Script matches, runtime actions, permission combinations and risk scores are outside R1. An empty report indicates no match for these rules.
 
 ## Set up and test
 
@@ -26,6 +39,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python --version
 python -m unittest discover -s tests -v
+python tests/check_r1.py
 ```
 
 ## Try the checker
@@ -52,4 +66,11 @@ The CLI writes JSON to standard output and exits with status 0 on success, inclu
 
 Keep third-party samples, credentials and personal data outside the repository. Only synthetic inputs belong in tests.
 
-See the [sprint backlog](BACKLOG.md) for the release plan and acceptance criteria.
+See [R1 results and reproduction steps](docs/R1.md) and the [sprint backlog](BACKLOG.md) for the release plan and acceptance criteria.
+
+## Technical references
+
+- [Chrome permission declarations](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions)
+- [Chrome match patterns](https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns)
+- [Chrome permissions list](https://developer.chrome.com/docs/extensions/reference/permissions-list)
+- [Chromium CRX3 container format](https://chromium.googlesource.com/chromium/src/+/HEAD/components/crx_file/crx3.proto)
