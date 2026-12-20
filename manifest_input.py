@@ -1,4 +1,4 @@
-"""Read one local manifest. Archive members are never written to disk."""
+"""Read a local manifest and, on request, bounded archive scripts in memory."""
 
 import json
 import os
@@ -89,7 +89,38 @@ def _manifest_entry(archive: zipfile.ZipFile, offset: int) -> zipfile.ZipInfo:
     return manifest
 
 
-def _archive_data(stream: BinaryIO, size: int) -> bytes:
+SCRIPT_SUFFIXES = (".js", ".mjs", ".cjs")
+MAX_SCRIPT_TOTAL = 8 * MIB
+MAX_SCRIPTS = 128
+
+
+def _read_scripts(archive, scripts):
+    total = 0
+    for item in archive.infolist():
+        filename = item.filename
+        if item.is_dir() or not filename.lower().endswith(SCRIPT_SUFFIXES):
+            continue
+        if len(scripts) >= MAX_SCRIPTS:
+            raise ValueError("too many JavaScript files")
+        if item.file_size > MAX_BYTES or total + item.file_size > MAX_SCRIPT_TOTAL:
+            scripts.append((filename, None, "Script byte limit exceeded"))
+            continue
+        if item.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            scripts.append((filename, None, "Unsupported script compression"))
+            continue
+        total += item.file_size
+        try:
+            with archive.open(item) as source:
+                data = source.read(MAX_BYTES + 1)
+            if len(data) != item.file_size:
+                raise ValueError("Inconsistent script size")
+        except (zipfile.BadZipFile, EOFError, zlib.error, ValueError, NotImplementedError):
+            scripts.append((filename, None, "Cannot read archive script"))
+        else:
+            scripts.append((filename, data, None))
+
+
+def _archive_data(stream: BinaryIO, size: int, scripts=None) -> bytes:
     if size > MAX_PACKAGE:
         raise ValueError("archive exceeds the 16 MiB input limit")
     offset = _zip_offset(stream, size)
@@ -100,13 +131,15 @@ def _archive_data(stream: BinaryIO, size: int) -> bytes:
                 data = source.read(MAX_BYTES + 1)
             if len(data) != entry.file_size:
                 raise ValueError("inconsistent archive manifest length")
+            if scripts is not None:
+                _read_scripts(archive, scripts)
             return data
     except (zipfile.BadZipFile, NotImplementedError, EOFError, zlib.error,
             struct.error, UnicodeDecodeError) as exc:
         raise ValueError("invalid or unsupported archive") from exc
 
 
-def load_manifest(path: Path) -> dict:
+def load_manifest(path: Path, *, scripts=None) -> dict:
     if not path.is_file():
         raise ValueError(f"expected a regular file at {path}")
     with path.open("rb") as stream:
@@ -114,7 +147,7 @@ def load_manifest(path: Path) -> dict:
         magic = stream.read(4)
         stream.seek(0)
         if magic in (b"Cr24", ZIP_MAGIC) or path.suffix.lower() in (".zip", ".crx"):
-            data = _archive_data(stream, size)
+            data = _archive_data(stream, size, scripts)
         else:
             data = stream.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:

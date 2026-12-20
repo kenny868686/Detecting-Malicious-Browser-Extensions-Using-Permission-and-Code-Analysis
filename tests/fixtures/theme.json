@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Example cross-site theme",
+  "version": "1.0",
+  "permissions": ["scripting"],
+  "host_permissions": ["https://*/*"]
+}

@@ -1,0 +1,134 @@
+{
+  "theme": {
+    "status": "parsed",
+    "manifest": {
+      "name": "Example cross-site theme",
+      "version": "1.0",
+      "manifest_version": 3,
+      "declarations": {
+        "permissions": [
+          "scripting"
+        ],
+        "host_permissions": [
+          "https://*/*"
+        ],
+        "optional_permissions": [],
+        "optional_host_permissions": []
+      },
+      "findings": [
+        {
+          "field": "host_permissions",
+          "value": "https://*/*",
+          "access": "requested",
+          "scope": "All HTTPS hosts",
+          "reason": "Broad site access. Check if specific hosts would meet the same need."
+        }
+      ]
+    },
+    "permissions": [
+      {
+        "rule": "P02",
+        "reason": "Script injection capability combined with broad host coverage.",
+        "evidence": [
+          {
+            "field": "permissions",
+            "value": "scripting"
+          },
+          {
+            "field": "host_permissions",
+            "value": "https://*/*"
+          }
+        ],
+        "access": "requested"
+      }
+    ],
+    "scripts": [
+      {
+        "file": "theme.js",
+        "status": "parsed",
+        "findings": []
+      }
+    ]
+  },
+  "mixed": {
+    "status": "incomplete",
+    "manifest": {
+      "name": "Example cross-site theme",
+      "version": "1.0",
+      "manifest_version": 3,
+      "declarations": {
+        "permissions": [
+          "scripting"
+        ],
+        "host_permissions": [
+          "https://*/*"
+        ],
+        "optional_permissions": [],
+        "optional_host_permissions": []
+      },
+      "findings": [
+        {
+          "field": "host_permissions",
+          "value": "https://*/*",
+          "access": "requested",
+          "scope": "All HTTPS hosts",
+          "reason": "Broad site access. Check if specific hosts would meet the same need."
+        }
+      ]
+    },
+    "permissions": [
+      {
+        "rule": "P02",
+        "reason": "Script injection capability combined with broad host coverage.",
+        "evidence": [
+          {
+            "field": "permissions",
+            "value": "scripting"
+          },
+          {
+            "field": "host_permissions",
+            "value": "https://*/*"
+          }
+        ],
+        "access": "requested"
+      }
+    ],
+    "scripts": [
+      {
+        "file": "review.js",
+        "status": "parsed",
+        "findings": [
+          {
+            "rule": "J01",
+            "reason": "Long encoded literal passed to a decoder. Check its intended use.",
+            "line": 3,
+            "byte_column": 17,
+            "start_byte": 130,
+            "end_byte": 170,
+            "excerpt": "atob(\"U3ludGhldGljIGV4YW1wbGUgdGV4dC4=\")"
+          },
+          {
+            "rule": "J02",
+            "reason": "document.title passed to fetch with an absolute web URL. Review consent.",
+            "line": 4,
+            "byte_column": 3,
+            "start_byte": 174,
+            "end_byte": 256,
+            "excerpt": "fetch(\"https://example.invalid/preview\", { method: \"POST\", body: document.title })"
+          }
+        ]
+      },
+      {
+        "file": "broken.js",
+        "status": "failed",
+        "reason": "Syntax error",
+        "findings": [],
+        "line": 1,
+        "byte_column": 14,
+        "start_byte": 13,
+        "end_byte": 14
+      }
+    ]
+  },
+  "database_round_trip": true
+}

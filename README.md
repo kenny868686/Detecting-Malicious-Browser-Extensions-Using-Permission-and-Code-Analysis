@@ -9,6 +9,20 @@ Before installing an extension, a user should be able to see what access it requ
 
 The project will compare a permissions-only baseline with a combined permissions and code analysis approach on the same labelled extensions. The evaluation will measure how many malicious extensions each method detects and how many legitimate ones it flags.
 
+## R2 · Review permissions and JavaScript
+
+After setup below, try the cross-site theme and the two syntax examples.
+
+```sh
+python review.py tests/fixtures/theme.json --script tests/fixtures/theme.js
+python review.py tests/fixtures/theme.json --script tests/fixtures/review.js --sample-id demo --db .venv/demo.sqlite
+python review.py --db .venv/demo.sqlite --read 1
+```
+
+Use the returned `run_id` in the last command if the database already contains records. ZIP and CRX3 inputs are read in memory. For plain JSON, supply local scripts explicitly with repeated `--script` arguments. The tool never opens paths named by untrusted manifest fields. A report includes permission evidence, per-file syntax results and review hints. It does not assign a malware verdict.
+
+See [R2 architecture, rule boundaries and evidence](docs/R2.md) and [recorded examples](docs/R2-results.json). Keep databases and reports private because evidence can contain source excerpts.
+
 ## R1 · Manifest and permission review
 
 Run `python manifest_check.py tests/fixtures/broad.json` to see the source of a broad-access request. The JSON report lists the extension name and version, manifest version, declarations and findings. Each finding includes the field, exact value, requested or optional status, scope and a reason for review.
@@ -30,7 +44,7 @@ MV2 mixes host patterns and API permissions. MV3 separates them. Repeated values
 
 ## Set up and test
 
-Tested on macOS with Python 3.14.7 and Git 2.50.1. The checker and tests use the Python standard library. No packages or browser installation are needed.
+Tested on macOS with Python 3.14.7 and Git 2.50.1. The R1 CLI uses the standard library. R2 and the full test suite require the two pinned parser packages. No browser or JavaScript runtime is needed.
 
 From the repository root on macOS or Linux, run
 
@@ -38,6 +52,7 @@ From the repository root on macOS or Linux, run
 python3 -m venv .venv
 source .venv/bin/activate
 python --version
+python -m pip install --only-binary=:all: -r requirements.txt
 python -m unittest discover -s tests -v
 python tests/check_r1.py
 ```
@@ -77,4 +92,4 @@ See [R1 results and reproduction steps](docs/R1.md) and the [sprint backlog](BAC
 
 ## Dataset inventory
 
-The [December pilot](evaluation/README.md) records version-specific evidence, exclusions and the provisional tuning and test groups. Run `python evaluation/inventory.py` to check the index offline. The repository contains metadata only.
+The [December pilot](evaluation/README.md) records version-specific evidence, exclusions and the provisional tuning and test groups. Run `python evaluation/inventory.py` to check the index offline. Only metadata from that dataset is tracked.
