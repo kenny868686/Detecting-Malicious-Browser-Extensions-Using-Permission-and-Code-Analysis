@@ -86,3 +86,7 @@ temp/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local research archives and derived permission inputs
+*.bz2
+permission-inputs.jsonl

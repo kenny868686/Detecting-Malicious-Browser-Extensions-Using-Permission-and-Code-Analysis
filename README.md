@@ -74,3 +74,7 @@ See [R1 results and reproduction steps](docs/R1.md) and the [sprint backlog](BAC
 - [Chrome match patterns](https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns)
 - [Chrome permissions list](https://developer.chrome.com/docs/extensions/reference/permissions-list)
 - [Chromium CRX3 container format](https://chromium.googlesource.com/chromium/src/+/HEAD/components/crx_file/crx3.proto)
+
+## Dataset inventory
+
+The [December pilot](evaluation/README.md) records version-specific evidence, exclusions and the provisional tuning and test groups. Run `python evaluation/inventory.py` to check the index offline. The repository contains metadata only.
