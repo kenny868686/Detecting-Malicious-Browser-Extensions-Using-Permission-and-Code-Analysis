@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Synthetic reading helper",
+  "version": "1.0",
+  "permissions": ["cookies", "cookies"],
+  "optional_permissions": ["history"],
+  "host_permissions": ["https://*/*"],
+  "content_scripts": [{"matches": ["https://*/*"], "js": ["review.js"]}]
+}

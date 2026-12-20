@@ -1,0 +1,234 @@
+{
+  "status": "parsed",
+  "manifest": {
+    "name": "Synthetic reading helper",
+    "version": "1.0",
+    "manifest_version": 3,
+    "declarations": {
+      "permissions": [
+        "cookies"
+      ],
+      "host_permissions": [
+        "https://*/*"
+      ],
+      "optional_permissions": [
+        "history"
+      ],
+      "optional_host_permissions": []
+    },
+    "findings": [
+      {
+        "field": "permissions",
+        "value": "cookies",
+        "access": "requested",
+        "scope": "Cookies on sites covered by host permissions",
+        "reason": "Cookie access can expose session data. Review the matching host declarations."
+      },
+      {
+        "field": "host_permissions",
+        "value": "https://*/*",
+        "access": "requested",
+        "scope": "All HTTPS hosts",
+        "reason": "Broad site access. Check if specific hosts would meet the same need."
+      },
+      {
+        "field": "optional_permissions",
+        "value": "history",
+        "access": "optional",
+        "scope": "Browser history",
+        "reason": "The history API can read and change browsing records. Check why this is needed."
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "rule": "P01",
+      "reason": "Cookie access combined with broad host coverage.",
+      "evidence": [
+        {
+          "field": "permissions",
+          "value": "cookies"
+        },
+        {
+          "field": "host_permissions",
+          "value": "https://*/*"
+        }
+      ],
+      "access": "requested"
+    },
+    {
+      "rule": "P03",
+      "reason": "Broad content script matches. Inspect exclusions.",
+      "field": "content_scripts[0].matches",
+      "values": [
+        "https://*/*"
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "file": "review.js",
+      "status": "parsed",
+      "findings": [
+        {
+          "rule": "J01",
+          "reason": "Long encoded literal passed to a decoder. Check its intended use.",
+          "line": 3,
+          "byte_column": 17,
+          "start_byte": 130,
+          "end_byte": 170,
+          "excerpt": "atob(\"U3ludGhldGljIGV4YW1wbGUgdGV4dC4=\")"
+        },
+        {
+          "rule": "J02",
+          "reason": "document.title passed to fetch with an absolute web URL. Review consent.",
+          "line": 4,
+          "byte_column": 3,
+          "start_byte": 174,
+          "end_byte": 256,
+          "excerpt": "fetch(\"https://example.invalid/preview\", { method: \"POST\", body: document.title })"
+        }
+      ]
+    }
+  ],
+  "assessment": {
+    "ruleset": "R3.1",
+    "maximum": 15,
+    "subtotal": 11,
+    "total": 11,
+    "guidance": "Manual review required. Compare the evidence with the extension's purpose. Broad access alone does not establish malicious behaviour. Zero points cannot establish safety.",
+    "warnings": [
+      {
+        "rule": "J01",
+        "family": "encoding",
+        "access": "observed",
+        "reason": "A decoder receives a long encoded literal.",
+        "limitation": "This may be an ordinary embedded asset. No content was decoded.",
+        "evidence": [
+          "E005"
+        ],
+        "weight": 1,
+        "points": 1
+      },
+      {
+        "rule": "J02",
+        "family": "transfer",
+        "access": "observed",
+        "reason": "A page value appears in a call with an absolute web URL.",
+        "limitation": "Syntax alone cannot prove execution, destination ownership or lack of consent.",
+        "evidence": [
+          "E006"
+        ],
+        "weight": 4,
+        "points": 4
+      },
+      {
+        "rule": "M01",
+        "family": "scope",
+        "access": "requested",
+        "reason": "Broad host access spans unrelated sites.",
+        "limitation": "Site-wide tools can need this scope. Check actual grants.",
+        "evidence": [
+          "E002"
+        ],
+        "weight": 2,
+        "points": 2
+      },
+      {
+        "rule": "M02",
+        "family": "cookies",
+        "access": "requested",
+        "reason": "The cookies API can expose session data.",
+        "limitation": "Access still depends on matching host permissions.",
+        "evidence": [
+          "E001"
+        ],
+        "weight": 2,
+        "points": 0,
+        "covered_by": "P01"
+      },
+      {
+        "rule": "M03",
+        "family": "history",
+        "access": "optional",
+        "reason": "Browsing history can reveal private activity.",
+        "limitation": "A history manager may need this for its stated purpose.",
+        "evidence": [
+          "E003"
+        ],
+        "weight": 1,
+        "points": 1
+      },
+      {
+        "rule": "P01",
+        "family": "cookies",
+        "access": "requested",
+        "reason": "Cookie access is paired with broad host coverage.",
+        "limitation": "The combination does not show that cookies were read.",
+        "evidence": [
+          "E001",
+          "E002"
+        ],
+        "weight": 3,
+        "points": 3
+      },
+      {
+        "rule": "P03",
+        "family": "scope",
+        "access": "declared",
+        "reason": "Content script patterns cover many sites.",
+        "limitation": "Exclusions and browser settings may narrow the actual scope.",
+        "evidence": [
+          "E004"
+        ],
+        "weight": 2,
+        "points": 0,
+        "covered_by": "M01"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "E001",
+        "file": "manifest.json",
+        "field": "permissions",
+        "value": "cookies"
+      },
+      {
+        "id": "E002",
+        "file": "manifest.json",
+        "field": "host_permissions",
+        "value": "https://*/*"
+      },
+      {
+        "id": "E003",
+        "file": "manifest.json",
+        "field": "optional_permissions",
+        "value": "history"
+      },
+      {
+        "id": "E004",
+        "file": "manifest.json",
+        "field": "content_scripts[0].matches",
+        "value": "https://*/*"
+      },
+      {
+        "id": "E005",
+        "file": "review.js",
+        "line": 3,
+        "byte_column": 17,
+        "start_byte": 130,
+        "end_byte": 170,
+        "excerpt": "atob(\"U3ludGhldGljIGV4YW1wbGUgdGV4dC4=\")"
+      },
+      {
+        "id": "E006",
+        "file": "review.js",
+        "line": 4,
+        "byte_column": 3,
+        "start_byte": 174,
+        "end_byte": 256,
+        "excerpt": "fetch(\"https://example.invalid/preview\", { method: \"POST\", body: document.title })"
+      }
+    ]
+  }
+}

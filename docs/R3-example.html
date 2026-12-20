@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extension review · Synthetic reading helper</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f6;color:#172f40;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:32px 22px 64px}
+header,section{background:white;border:1px solid #d5e1e5;border-radius:14px;margin:0 0 18px}
+header{background:#102e42;color:#fff;padding:28px 32px;border:0}
+section{padding:24px 30px}
+.hero,.row{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.hero{padding:20px 0}.hero>div:first-child{min-width:0}
+h1,h2,p{margin:0;overflow-wrap:anywhere}h1{font-size:30px;line-height:1.2}
+h2{font-size:20px;margin-bottom:12px}header p{color:#c8dfe7;margin-top:6px}
+small{font-size:12px;letter-spacing:.12em;font-weight:700;text-transform:uppercase;color:#90e4d6}
+.score{font-size:38px;line-height:1.25;font-weight:700;white-space:nowrap}
+.score span{font-size:18px;color:#b9d5df}.row{border-top:1px solid #375368;padding-top:14px}
+.row b{color:#acecdb}.notice{background:#fff6dc;color:#62470b;padding:12px 16px;border-radius:8px;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}
+th,td{border-bottom:1px solid #dce5e8;padding:13px 8px;vertical-align:top}
+th{color:#475e6c;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td:last-child,th:last-child{text-align:right}
+code,.points,a{font:600 14px/1.55 ui-monospace,monospace;overflow-wrap:anywhere}
+a{color:#006959;text-underline-offset:3px}td span,.muted{display:block;color:#526879;font-size:13px}
+.points{font-size:18px;color:#006959}.empty{color:#526879}
+article{border-top:1px solid #dce5e8;padding:14px 6px;scroll-margin:18px;overflow-wrap:anywhere}
+article:target{background:#e5f8f0}article b{color:#006959;margin-right:10px}
+pre{margin:8px 0 0;padding:10px 14px;background:#eef4f6;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px}
+ul{padding-left:20px;overflow-wrap:anywhere}footer{color:#475e6c;font-size:13px;text-align:center}
+@media(max-width:660px){main{padding:10px}section,header{padding:16px}.row,.hero{display:block}
+h1{font-size:24px}.score{margin-top:10px}thead{display:none}tbody,tr,td{display:block}
+tr{padding:10px 0;border-bottom:1px solid #dce5e8}td{padding:3px 0;border:0}td:last-child{text-align:left}}
+@media print{main{padding:0}body{background:white}header{background:white;border:1px solid #bbcbd3}
+header,header p,header small,.score span,.row b{color:#152e40}section{padding:12px 16px}
+tr,article,header{break-inside:avoid}h2{break-after:avoid}}
+</style></head>
+<body><main><header><small>Extension review · R3.1</small>
+<div class="hero"><div><h1>Synthetic reading helper</h1>
+<p>Version 1.0 · Manifest V3</p></div>
+<div><div class="score">11 <span>/ 15</span></div><p>Review points</p></div></div>
+<div class="row"><b>Coverage · parsed</b>
+<div>1 / 1 scripts parsed · 6 evidence items</div></div>
+<p class="notice">Manual review required. Compare the evidence with the extension&#x27;s purpose. Broad access alone does not establish malicious behaviour. Zero points cannot establish safety.</p></header>
+<section><h2>Score breakdown</h2><table><thead><tr><th>Rule</th><th>Reason and limitation</th>
+<th>Evidence</th><th>Points</th></tr></thead><tbody><tr><td><code>J01</code><span>observed</span></td>
+<td>A decoder receives a long encoded literal.<span>This may be an ordinary embedded asset. No content was decoded.</span></td>
+<td><a href="#E005">E005</a> review.js:3:17</td><td class="points">+1</td></tr><tr><td><code>J02</code><span>observed</span></td>
+<td>A page value appears in a call with an absolute web URL.<span>Syntax alone cannot prove execution, destination ownership or lack of consent.</span></td>
+<td><a href="#E006">E006</a> review.js:4:3</td><td class="points">+4</td></tr><tr><td><code>M01</code><span>requested</span></td>
+<td>Broad host access spans unrelated sites.<span>Site-wide tools can need this scope. Check actual grants.</span></td>
+<td><a href="#E002">E002</a> host_permissions</td><td class="points">+2</td></tr><tr><td><code>M02</code><span>requested</span></td>
+<td>The cookies API can expose session data.<span>Access still depends on matching host permissions.</span></td>
+<td><a href="#E001">E001</a> permissions</td><td class="points">0<span>Covered by P01</span></td></tr><tr><td><code>M03</code><span>optional</span></td>
+<td>Browsing history can reveal private activity.<span>A history manager may need this for its stated purpose.</span></td>
+<td><a href="#E003">E003</a> optional_permissions</td><td class="points">+1</td></tr><tr><td><code>P01</code><span>requested</span></td>
+<td>Cookie access is paired with broad host coverage.<span>The combination does not show that cookies were read.</span></td>
+<td><a href="#E001">E001</a> permissions<br><a href="#E002">E002</a> host_permissions</td><td class="points">+3</td></tr><tr><td><code>P03</code><span>declared</span></td>
+<td>Content script patterns cover many sites.<span>Exclusions and browser settings may narrow the actual scope.</span></td>
+<td><a href="#E004">E004</a> content_scripts[0].matches</td><td class="points">0<span>Covered by M01</span></td></tr></tbody></table>
+<p class="muted">Only the highest weight in each family counts. A repeated match adds no points.</p></section>
+<section><h2>Script coverage</h2><ul><li><code>review.js</code> · Parsed</li></ul></section>
+<section><h2>Source evidence</h2><p class="muted">Script locations use one-based lines and UTF-8 byte columns. Excerpts show up to 160 bytes.</p>
+<article id="E001"><b>E001</b><code>manifest.json · permissions</code>
+<pre>cookies</pre></article><article id="E002"><b>E002</b><code>manifest.json · host_permissions</code>
+<pre>https://*/*</pre></article><article id="E003"><b>E003</b><code>manifest.json · optional_permissions</code>
+<pre>history</pre></article><article id="E004"><b>E004</b><code>manifest.json · content_scripts[0].matches</code>
+<pre>https://*/*</pre></article><article id="E005"><b>E005</b><code>review.js:3:17</code>
+<pre>atob(&quot;U3ludGhldGljIGV4YW1wbGUgdGV4dC4=&quot;)</pre></article><article id="E006"><b>E006</b><code>review.js:4:3</code>
+<pre>fetch(&quot;https://example.invalid/preview&quot;, { method: &quot;POST&quot;, body: document.title })</pre></article></section>
+<footer>Static analysis · No scripts executed · Weights are provisional</footer></main></body></html>

@@ -9,6 +9,20 @@ Before installing an extension, a user should be able to see what access it requ
 
 The project will compare a permissions-only baseline with a combined permissions and code analysis approach on the same labelled extensions. The evaluation will measure how many malicious extensions each method detects and how many legitimate ones it flags.
 
+## R3 · Risk scoring and evidence reports
+
+After [setup](#set-up-and-test), run the synthetic example from the repository root.
+
+```sh
+mkdir -p reports
+python review.py tests/fixtures/review.json --script tests/fixtures/review.js --score > reports/example.json
+python review.py tests/fixtures/review.json --script tests/fixtures/review.js --format html > reports/example.html
+```
+
+Open `reports/example.html` offline. Select an evidence ID to find a manifest field or a script location. The example earns 11 of 15 provisional review points from six evidence items. Missing or failed scripts withhold the total. Broad permissions require human review and cannot establish malicious behaviour.
+
+See the [R3.1 weights and worked calculation](docs/R3.md), [sample JSON](docs/R3-example.json) and [test log](docs/R3-tests.txt). Omit the new flags for the original R2 output.
+
 ## R2 · Review permissions and JavaScript
 
 After setup below, try the cross-site theme and the two syntax examples.

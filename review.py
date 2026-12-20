@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 
 import review_store
+from report_html import render
+from scoring import assess
 from javascript_review import failure, inspect_script
 from manifest_check import inspect_manifest, permission_rule
 from manifest_input import (MAX_BYTES, MAX_SCRIPT_TOTAL, MAX_SCRIPTS, SCRIPT_SUFFIXES,
@@ -128,22 +130,31 @@ def main(argv=None):
     parser.add_argument("--db", type=Path)
     parser.add_argument("--sample-id")
     parser.add_argument("--read", type=int, metavar="RUN_ID")
+    parser.add_argument("--score", action="store_true", help="Include the R3 assessment in JSON")
+    parser.add_argument("--format", choices=("json", "html"), default="json",
+                        help="HTML includes the assessment and requires no external resources")
     args = parser.parse_args(argv)
     try:
         if args.read is not None:
             if not args.db or args.input or args.script or args.sample_id is not None:
                 parser.error("--read requires just --db and a run ID")
             result = review_store.load(args.db, args.read)
+            report = result["report"]
+            if (args.score or args.format == "html") and "assessment" not in report:
+                parser.error("Saved review has no assessment. Rerun the original input with --score.")
         else:
             if not args.input or bool(args.db) != (args.sample_id is not None):
                 parser.error("Specify an input and pair --db with --sample-id when saving")
             result = review(args.input, args.script)
+            report = result
+            if args.score or args.format == "html":
+                report["assessment"] = assess(report)
             if args.db:
                 result["run_id"] = review_store.save(args.db, args.sample_id, result)
     except (ValueError, OSError, LookupError, sqlite3.Error, RecursionError, OverflowError) as exc:
         print(f"Review failed: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps(result, indent=2))
+    print(render(report) if args.format == "html" else json.dumps(result, indent=2))
     return 3 if result.get("status") in ("incomplete", "no_scripts") else 0
 
 
